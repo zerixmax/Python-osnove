@@ -1,0 +1,170 @@
+import plotly.graph_objects as go
+import json
+
+# Parse the provided data
+data = {"layers": [{"name": "User Interface", "components": ["Teacher Web Interface", "Student Web Interface"]}, {"name": "Authentication & Authorization", "components": ["Role-Based Access Control", "Session Management"]}, {"name": "Application Logic", "components": ["Timetable Management", "Substitution Management", "Notification System", "User Management"]}, {"name": "Real-time Communication", "components": ["WebSocket Server", "Push Notifications"]}, {"name": "Database", "components": ["Users Table", "Timetables Table", "Substitutions Table", "Notifications Table", "Subjects Table", "Classes Table"]}]}
+
+# Create figure
+fig = go.Figure()
+
+# Define colors for each layer (using the specified brand colors)
+colors = ['#1FB8CD', '#DB4545', '#2E8B57', '#5D878F', '#D2BA4C']
+
+# Y positions for layers (top to bottom with consistent spacing)
+y_positions = [10, 8, 6, 4, 2]
+layer_names = [layer['name'] for layer in data['layers']]
+
+# Better component names that fit within 15 chars
+component_names = [
+    ["Teacher Portal", "Student Portal"],  # UI layer
+    ["Role Control", "Session Mgmt"],      # Auth layer  
+    ["Timetables", "Substitutions", "Notifications", "User Mgmt"],  # App layer
+    ["WebSocket", "Push Notify"],          # Real-time layer
+    ["Users", "Timetables", "Substitutions", "Notifications", "Subjects", "Classes"]  # DB layer
+]
+
+# Prepare data for scatter plot with consistent positioning
+x_coords = []
+y_coords = []
+texts = []
+marker_colors = []
+hover_texts = []
+
+for layer_idx, layer in enumerate(data['layers']):
+    components = layer['components']
+    short_names = component_names[layer_idx]
+    y_pos = y_positions[layer_idx]
+    
+    # Calculate x positions for components with consistent alignment
+    num_components = len(components)
+    if num_components <= 2:
+        x_positions = [-1.5, 1.5][:num_components]
+    elif num_components <= 4:
+        x_positions = [-3, -1, 1, 3][:num_components]
+    else:  # 6 components for database
+        x_positions = [-5, -3, -1, 1, 3, 5]
+    
+    for comp_idx, component in enumerate(components):
+        x_coords.append(x_positions[comp_idx])
+        y_coords.append(y_pos)
+        texts.append(short_names[comp_idx])
+        marker_colors.append(colors[layer_idx])
+        hover_texts.append(f"{layer['name']}<br>{component}")
+
+# Add rectangles for components with better styling
+fig.add_trace(go.Scatter(
+    x=x_coords,
+    y=y_coords,
+    mode='markers+text',
+    text=texts,
+    hovertext=hover_texts,
+    hoverinfo='text',
+    textposition='middle center',
+    marker=dict(
+        size=120,
+        color=marker_colors,
+        symbol='square',
+        line=dict(width=3, color='white')
+    ),
+    showlegend=False,
+    textfont=dict(size=10, color='white', family='Arial Bold')
+))
+
+# Add layer labels with better positioning
+for i, (y_pos, layer_name) in enumerate(zip(y_positions, layer_names)):
+    # Truncate layer names to fit 15 char limit
+    display_name = layer_name.replace('Authentication & Authorization', 'Auth & Access')
+    display_name = display_name.replace('Real-time Communication', 'Real-time Comm')
+    display_name = display_name.replace('Application Logic', 'App Logic')
+    
+    fig.add_trace(go.Scatter(
+        x=[-7.5],
+        y=[y_pos],
+        mode='text',
+        text=[display_name],
+        textposition='middle right',
+        showlegend=False,
+        textfont=dict(size=12, color=colors[i], family='Arial Bold')
+    ))
+
+# Add solid connecting arrows between layers
+for i in range(len(y_positions)-1):
+    # Main connection line
+    fig.add_shape(
+        type="line",
+        x0=0, y0=y_positions[i] - 0.8,
+        x1=0, y1=y_positions[i+1] + 0.8,
+        line=dict(color="gray", width=3)
+    )
+    
+    # Arrow head
+    fig.add_annotation(
+        x=0,
+        y=y_positions[i+1] + 0.8,
+        ax=0,
+        ay=y_positions[i+1] + 1.2,
+        arrowhead=2,
+        arrowsize=1.5,
+        arrowwidth=2,
+        arrowcolor="gray",
+        showarrow=True,
+        text=""
+    )
+
+# Add side arrows showing data flow between some components
+# UI to Auth
+fig.add_shape(
+    type="line",
+    x0=0, y0=9.2,
+    x1=0, y1=8.8,
+    line=dict(color="#666666", width=2)
+)
+
+# Auth to App Logic
+fig.add_shape(
+    type="line", 
+    x0=0, y0=7.2,
+    x1=0, y1=6.8,
+    line=dict(color="#666666", width=2)
+)
+
+# App Logic to Real-time
+fig.add_shape(
+    type="line",
+    x0=0, y0=5.2,
+    x1=0, y1=4.8,
+    line=dict(color="#666666", width=2)
+)
+
+# App Logic to Database (side connection)
+fig.add_shape(
+    type="line",
+    x0=2, y0=6,
+    x1=2, y1=2.8,
+    line=dict(color="#888888", width=2, dash="dot")
+)
+
+# Update layout with better spacing and professional look
+fig.update_layout(
+    title="School Timetable App Architecture",
+    xaxis=dict(
+        showgrid=False,
+        showticklabels=False,
+        zeroline=False,
+        range=[-9, 7]
+    ),
+    yaxis=dict(
+        showgrid=False,
+        showticklabels=False,
+        zeroline=False,
+        range=[1, 11]
+    ),
+    plot_bgcolor='white',
+    paper_bgcolor='white',
+    font=dict(family='Arial', size=12)
+)
+
+fig.update_traces(cliponaxis=False)
+
+# Save the chart
+fig.write_image("timetable_architecture.png")
